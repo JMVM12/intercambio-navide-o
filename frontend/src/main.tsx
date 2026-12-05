@@ -15,6 +15,7 @@ import { WishlistPage } from './pages/WishlistPage';
 import { EditExchange } from './pages/EditExchange';
 import { RevealPage } from './reveal/RevealPage';
 import { DemoPage } from './reveal/DemoPage';
+import { Privacy, Terms } from './pages/Legal';
 
 const guard = (el: ReactElement) => <RequireAuth>{el}</RequireAuth>;
 
@@ -25,6 +26,8 @@ function App() {
       <Route element={<Layout />}>
         <Route path="/entrar" element={<Login />} />
         <Route path="/demo" element={<DemoPage />} />
+        <Route path="/privacidad" element={<Privacy />} />
+        <Route path="/terminos" element={<Terms />} />
         <Route path="/" element={guard(<Dashboard />)} />
         <Route path="/crear" element={guard(<CreateExchange />)} />
         <Route path="/unirse" element={guard(<JoinExchange />)} />

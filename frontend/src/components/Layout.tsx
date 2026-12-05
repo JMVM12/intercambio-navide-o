@@ -40,6 +40,10 @@ export function Layout() {
       <main className="mx-auto max-w-2xl px-5 pb-20 pt-2">
         <Outlet />
       </main>
+      <footer className="mx-auto flex max-w-2xl gap-5 px-5 pb-10 text-sm text-ink-soft">
+        <Link to="/privacidad" className="hover:text-cranberry">Aviso de privacidad</Link>
+        <Link to="/terminos" className="hover:text-cranberry">Condiciones de uso</Link>
+      </footer>
     </div>
   );
 }
