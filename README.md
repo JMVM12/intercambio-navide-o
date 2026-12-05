@@ -47,7 +47,7 @@ npm install && npm run dev            # http://localhost:5173
 
 ### 1. Supabase
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. **SQL Editor** → pega y ejecuta `supabase/migrations/0001_schema.sql`.
+2. **SQL Editor** → pega y ejecuta `supabase/migrations/0001_schema.sql` y luego `0002_grants.sql` (los proyectos nuevos no dan permisos automáticos).
 3. (Opcional) Ejecuta `supabase/tests/rls_check.sql`: debe terminar con `OK: el admin solo ve su propia asignación…`.
 4. **Authentication → URL Configuration**: *Site URL* = URL del frontend; en *Redirect URLs* agrega `https://TU-FRONTEND.onrender.com/**` y `http://localhost:5173/**`.
 5. **Project Settings → API**: copia la URL, la `anon` key (frontend) y la `service_role` key (solo backend).
