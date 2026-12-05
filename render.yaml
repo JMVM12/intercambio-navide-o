@@ -5,6 +5,7 @@ services:
     name: intercambio-api
     runtime: node
     plan: free
+    region: ohio
     rootDir: backend
     buildCommand: npm ci && npm run build
     startCommand: npm start
