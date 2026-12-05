@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-frost font-sans text-ink antialiased;
+    font-size: 17px;
+    line-height: 1.55;
+  }
+  h1, h2, h3 {
+    @apply font-display text-pine;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 3px solid #B8892B;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply btn bg-cranberry text-white hover:bg-cranberry-dark; }
+  .btn-pine { @apply btn bg-pine text-white hover:bg-pine-dark; }
+  .btn-ghost { @apply btn border border-line bg-snow text-pine hover:border-pine; }
+  .btn-link { @apply font-semibold text-cranberry underline decoration-2 underline-offset-4; }
+
+  .field-label { @apply mb-1 block text-[15px] font-semibold text-ink; }
+  .field-hint { @apply mt-1 text-sm text-ink-soft; }
+  .input {
+    @apply block w-full rounded-xl border border-line bg-snow px-4 py-3 text-ink placeholder:text-ink-soft/60 focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/20;
+  }
+
+  /* Etiqueta de regalo: el motivo de la app. Esquinas recortadas y agujerito para el hilo. */
+  .gift-tag {
+    @apply relative bg-snow shadow-tag;
+    clip-path: polygon(22px 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px), 0 22px);
+    border-radius: 4px 14px 14px 4px;
+  }
+  .gift-tag::before {
+    content: '';
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 999px;
+    background: #F3F6F2;
+    box-shadow: inset 0 0 0 2px #B8892B;
+  }
+}
+
+/* Papel que se desdobla al revelar el nombre */
+@keyframes unfold {
+  0% { transform: perspective(900px) rotateX(-88deg) scale(0.7); opacity: 0; }
+  60% { transform: perspective(900px) rotateX(10deg) scale(1.02); opacity: 1; }
+  100% { transform: perspective(900px) rotateX(0) scale(1); opacity: 1; }
+}
+.animate-unfold {
+  animation: unfold 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: top center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-unfold { animation: none; }
+}

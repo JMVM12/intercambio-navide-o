@@ -1,0 +1,88 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
+import { api } from '../lib/api';
+import { supabase } from '../lib/supabase';
+import { EMPTY_WISHLIST, type Wishlist } from '../lib/types';
+import { BackLink, ErrorNote, Field, Loading, TextArea } from '../components/ui';
+
+const FIELDS = Object.keys(EMPTY_WISHLIST) as (keyof Wishlist)[];
+
+export function WishlistPage() {
+  const { id = '' } = useParams();
+  const [params] = useSearchParams();
+  const isNew = params.get('nuevo') === '1';
+  const { userId } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState<Wishlist | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    // Mis gustos en este intercambio; si no hay, los últimos que llené en otro.
+    (async () => {
+      const own = await supabase.from('wishlists').select().eq('exchange_id', id).eq('user_id', userId!).maybeSingle();
+      if (own.data) return setForm(pick(own.data));
+      const last = await supabase.from('wishlists').select().eq('user_id', userId!)
+        .order('updated_at', { ascending: false }).limit(1).maybeSingle();
+      if (last.data) setPrefilled(true);
+      setForm(last.data ? pick(last.data) : { ...EMPTY_WISHLIST });
+    })();
+  }, [id, userId]);
+
+  if (!form) return <Loading />;
+  const set = (k: keyof Wishlist) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/exchanges/${id}/wishlist`, { method: 'PUT', body: JSON.stringify(form) });
+      navigate(`/i/${id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <BackLink to={`/i/${id}`}>Volver al intercambio</BackLink>
+      <h1 className="mb-2 text-4xl font-extrabold">{isNew ? 'Listo, ahora tus gustos' : 'Mis gustos'}</h1>
+      <p className="mb-2 text-ink-soft">Solo los verá la persona a la que le toques.</p>
+      {prefilled && <p className="mb-6 text-[15px] text-pine">Los llenamos con lo que pusiste en otro intercambio. Cámbialos si quieres.</p>}
+
+      <form onSubmit={submit} className="mt-8 space-y-8">
+        <fieldset className="space-y-4">
+          <legend className="mb-2 font-display text-2xl font-bold text-pine">Lo que te gusta</legend>
+          <TextArea label="Me gusta" name="likes" value={form.likes} onChange={set('likes')} maxLength={1000}
+            placeholder="Carros, café de olla, Star Wars, cosas para la cocina…" />
+          <TextArea label="Mejor no me regalen" name="dislikes" value={form.dislikes} onChange={set('dislikes')} maxLength={500} rows={2}
+            placeholder="Perfumes, tazas" />
+        </fieldset>
+
+        <fieldset className="space-y-4">
+          <legend className="mb-2 font-display text-2xl font-bold text-pine">Tus tallas</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Camisa o playera" name="size_shirt" value={form.size_shirt} onChange={set('size_shirt')} maxLength={40} placeholder="M" />
+            <Field label="Pantalón" name="size_pants" value={form.size_pants} onChange={set('size_pants')} maxLength={40} placeholder="32" />
+            <Field label="Calzado o calcetines" name="size_shoes_socks" value={form.size_shoes_socks} onChange={set('size_shoes_socks')} maxLength={40} placeholder="27 MX" />
+            <Field label="Otra talla" name="size_other" value={form.size_other} onChange={set('size_other')} maxLength={200} placeholder="Anillo 7, gorra ajustable" />
+          </div>
+        </fieldset>
+
+        <TextArea label="Algo más que deban saber" name="notes" value={form.notes} onChange={set('notes')} maxLength={1000}
+          placeholder="Colores favoritos, si eres alérgico a algo…" />
+
+        <ErrorNote>{error}</ErrorNote>
+        <button className="btn-primary w-full" disabled={busy}>{busy ? 'Guardando…' : 'Guardar mis gustos'}</button>
+      </form>
+    </div>
+  );
+}
+
+function pick(row: Record<string, unknown>): Wishlist {
+  return Object.fromEntries(FIELDS.map((k) => [k, String(row[k] ?? '')])) as unknown as Wishlist;
+}
