@@ -9,8 +9,7 @@ export function CreateExchange() {
   return (
     <div>
       <BackLink to="/">Mis intercambios</BackLink>
-      <h1 className="mb-2 text-4xl font-extrabold">Nuevo intercambio</h1>
-      <p className="mb-8 text-ink-soft">Tú lo organizas y también participas. Después te damos un código para invitar.</p>
+      <h1 className="mb-8 text-4xl">Nuevo intercambio</h1>
       <ExchangeForm
         submitLabel="Crear intercambio"
         onSubmit={async (v) => {

@@ -115,8 +115,7 @@ export function RevealExperience({ receiverName, priceLabel, wishlist, alreadyRe
         </div>
         {phase === 'idle' ? (
           <>
-            <h1 className="mt-2 text-4xl font-extrabold">Tu papelito está aquí dentro</h1>
-            <p className="mt-2 text-ink-soft">Mezcla la esfera para sacarlo.</p>
+            <h1 className="mt-2 text-4xl">Tu papelito está aquí dentro</h1>
             <button onClick={start} className="btn-primary mt-6 px-10 text-lg">Mezclar y sacar mi papelito</button>
           </>
         ) : (
@@ -133,12 +132,11 @@ export function RevealExperience({ receiverName, priceLabel, wishlist, alreadyRe
 
   return (
     <div className="space-y-10">
-      <div className="animate-unfold gift-tag px-6 py-10 pl-14 text-center">
+      <div className="animate-unfold gift-tag px-6 py-10 text-center">
         <p className="text-lg text-ink-soft">Le regalas a</p>
-        <p className="mt-1 font-display text-5xl font-extrabold text-cranberry sm:text-6xl">{receiverName}</p>
+        <p className="mt-1 font-display text-5xl text-cranberry sm:text-6xl">{receiverName}</p>
         <p className="mt-4 font-semibold text-pine">{priceLabel}</p>
       </div>
-      <p className="text-center text-[15px] text-ink-soft">Shhh. Nadie más puede ver esto, ni quien organiza.</p>
       <WishlistDetails wishlist={wishlist} />
       {footer}
       {use3D && (

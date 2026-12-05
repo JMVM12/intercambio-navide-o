@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { isConfigured, supabase } from '../lib/supabase';
 import { ErrorNote, Field } from '../components/ui';
@@ -64,17 +64,10 @@ export function Login() {
   }
 
   return (
-    <div className="pt-6">
-      <h1 className="text-5xl font-extrabold sm:text-6xl">Saca tu papelito</h1>
-      <p className="mt-4 max-w-md text-lg text-ink-soft">
-        Arma el intercambio, comparte tus gustos y descubre a quién le regalas. Nadie más sabe quién te tocó,
-        ni siquiera quien lo organiza.
-      </p>
-      <p className="mt-3">
-        <Link to="/demo" className="btn-link">Ver cómo se revela</Link>
-      </p>
+    <div className="mx-auto max-w-md pt-8 sm:pt-16">
+      <h1 className="text-center text-5xl sm:text-6xl">Saca tu papelito</h1>
 
-      <section className="gift-tag mt-10 py-8 pl-12 pr-6 sm:pr-10">
+      <section className="mt-10">
         {!isConfigured && (
           <div className="mb-6"><ErrorNote>
             Falta conectar la app con Supabase. Copia <code>frontend/.env.example</code> a <code>.env</code> y llena tus llaves.
@@ -84,7 +77,7 @@ export function Login() {
           <GoogleIcon /> Continuar con Google
         </button>
 
-        <div className="my-6 flex items-center gap-3 text-sm text-ink-soft">
+        <div className="my-7 flex items-center gap-3 text-sm text-ink-soft">
           <span className="h-px flex-1 bg-line" /> o con tu correo <span className="h-px flex-1 bg-line" />
         </div>
 

@@ -13,8 +13,9 @@ export default {
         line: '#D5DDD6',
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
-        sans: ['Figtree', 'system-ui', 'sans-serif'],
+        // Times New Roman donde exista; Tinos (misma métrica) en Android/Linux.
+        display: ['"Times New Roman"', 'Tinos', 'Times', 'serif'],
+        sans: ['Montserrat', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         tag: '0 1px 0 #D5DDD6, 0 10px 24px -14px rgba(22, 67, 47, 0.45)',

@@ -28,9 +28,8 @@ export function DatePrompt({ exchange, onSaved }: { exchange: Exchange; onSaved:
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border-2 border-foil/60 bg-snow px-5 py-6">
+    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-snow px-5 py-6">
       <h2 className="text-2xl font-bold">¿Cuándo es el intercambio?</h2>
-      <p className="text-ink-soft">Con la fecha, todos lo pueden agregar a su calendario.</p>
       <Field label="Día y hora" name="when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
       <Field label="Lugar" name="where" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Casa de la abuela" />
       <ErrorNote>{error}</ErrorNote>

@@ -26,7 +26,7 @@ export function Dashboard() {
 
   return (
     <div>
-      <h1 className="text-4xl font-extrabold">Mis intercambios</h1>
+      <h1 className="text-4xl">Mis intercambios</h1>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Link to="/crear" className="btn-primary">Crear intercambio</Link>
         <Link to="/unirse" className="btn-ghost">Unirme con código</Link>
@@ -43,7 +43,7 @@ export function Dashboard() {
         <ul className="space-y-4">
           {rows?.map((ex) => (
             <li key={ex.id}>
-              <Link to={`/i/${ex.id}`} className="gift-tag block py-5 pl-12 pr-6 transition-transform hover:-translate-y-0.5">
+              <Link to={`/i/${ex.id}`} className="gift-tag block px-6 py-5 transition-transform hover:-translate-y-0.5">
                 <div className="flex items-start justify-between gap-4">
                   <h2 className="text-2xl font-bold">{ex.name}</h2>
                   <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${ex.status === 'drawn' ? 'bg-cranberry-soft text-cranberry-dark' : 'bg-pine-soft text-pine'}`}>

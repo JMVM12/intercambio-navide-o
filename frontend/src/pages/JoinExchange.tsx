@@ -43,12 +43,11 @@ export function JoinExchange() {
   return (
     <div>
       <BackLink to="/">Mis intercambios</BackLink>
-      <h1 className="mb-2 text-4xl font-extrabold">Unirme a un intercambio</h1>
-      <p className="mb-8 text-ink-soft">Escribe el código que te compartió quien organiza.</p>
+      <h1 className="mb-8 text-4xl">Unirme a un intercambio</h1>
       <form onSubmit={submit} className="space-y-5" noValidate>
         <Field label="Código" name="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
           autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="ABC234"
-          className="input text-center font-display text-3xl font-bold tracking-[0.3em]" />
+          className="input text-center text-2xl font-semibold tracking-[0.3em]" />
         <ErrorNote>{error}</ErrorNote>
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Entrando…' : 'Unirme'}</button>
       </form>

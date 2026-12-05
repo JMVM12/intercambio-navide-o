@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 
 function Wordmark() {
   return (
-    <Link to="/" className="flex items-center gap-2 font-display text-xl font-extrabold text-pine">
+    <Link to="/" className="flex items-center gap-2 font-display text-2xl font-bold text-pine">
       <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden>
         <rect x="5" y="12" width="22" height="16" rx="2" fill="#9E1B32" />
         <rect x="3" y="8" width="26" height="6" rx="1.5" fill="#16432F" />
@@ -28,7 +28,7 @@ export function Layout() {
   return (
     <div className="min-h-dvh">
       {/* Guirnalda: una franja de pino con puntitos dorados */}
-      <div aria-hidden className="h-2 bg-pine bg-[radial-gradient(circle,#B8892B_1.5px,transparent_2px)] bg-[length:18px_8px]" />
+      <div aria-hidden className="h-1 bg-pine" />
       <header className="mx-auto flex max-w-2xl items-center justify-between px-5 py-4">
         <Wordmark />
         {session && (

@@ -50,8 +50,7 @@ export function WishlistPage() {
   return (
     <div>
       <BackLink to={`/i/${id}`}>Volver al intercambio</BackLink>
-      <h1 className="mb-2 text-4xl font-extrabold">{isNew ? 'Listo, ahora tus gustos' : 'Mis gustos'}</h1>
-      <p className="mb-2 text-ink-soft">Solo los verá la persona a la que le toques.</p>
+      <h1 className="mb-6 text-4xl">{isNew ? 'Listo, ahora tus gustos' : 'Mis gustos'}</h1>
       {prefilled && <p className="mb-6 text-[15px] text-pine">Los llenamos con lo que pusiste en otro intercambio. Cámbialos si quieres.</p>}
 
       <form onSubmit={submit} className="mt-8 space-y-8">

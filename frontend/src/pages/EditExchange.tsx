@@ -15,7 +15,7 @@ export function EditExchange() {
   return (
     <div>
       <BackLink to={`/i/${id}`}>Volver al intercambio</BackLink>
-      <h1 className="mb-8 text-4xl font-extrabold">Editar intercambio</h1>
+      <h1 className="mb-8 text-4xl">Editar intercambio</h1>
       <ExchangeForm
         initial={data.exchange}
         submitLabel="Guardar cambios"

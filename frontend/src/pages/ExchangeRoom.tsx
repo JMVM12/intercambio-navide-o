@@ -26,9 +26,9 @@ function InviteTag({ code }: { code: string }) {
   }
 
   return (
-    <section className="gift-tag py-6 pl-12 pr-6">
+    <section className="gift-tag p-6">
       <h2 className="text-lg font-bold">Invita a tu grupo</h2>
-      <p className="mt-4 font-display text-5xl font-extrabold tracking-[0.18em] text-cranberry" aria-label={`Código ${code.split('').join(' ')}`}>
+      <p className="mt-4 text-4xl font-bold tracking-[0.18em] text-cranberry" aria-label={`Código ${code.split('').join(' ')}`}>
         {code}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
@@ -124,7 +124,7 @@ export function ExchangeRoom() {
     <div className="space-y-10">
       <div>
         <BackLink to="/">Mis intercambios</BackLink>
-        <h1 className="text-4xl font-extrabold sm:text-5xl">{exchange.name}</h1>
+        <h1 className="text-4xl sm:text-5xl">{exchange.name}</h1>
         <dl className="mt-4 space-y-1 text-[17px]">
           <div><dt className="sr-only">Presupuesto</dt><dd className="font-semibold text-cranberry">{priceRange(exchange.min_price, exchange.max_price)}</dd></div>
           <div><dt className="sr-only">Fecha</dt><dd className="first-letter:uppercase">{eventDate(exchange.event_at) ?? 'Fecha por definir'}</dd></div>
@@ -137,16 +137,16 @@ export function ExchangeRoom() {
 
       {drawn && assignment && (
         assignment.revealed_at ? (
-          <section className="gift-tag py-6 pl-12 pr-6">
+          <section className="gift-tag p-6">
             <h2 className="text-lg font-bold">Le regalas a</h2>
-            <p className="mt-2 font-display text-4xl font-extrabold text-cranberry">{assignment.display_name}</p>
+            <p className="mt-2 font-display text-4xl text-cranberry">{assignment.display_name}</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link to={`/i/${id}/revelar`} className="btn-pine">Ver sus gustos</Link>
             </div>
           </section>
         ) : (
           <section className="rounded-3xl bg-pine px-6 py-8 text-white">
-            <h2 className="font-display text-3xl font-extrabold text-white">Ya se hizo el sorteo</h2>
+            <h2 className="font-display text-3xl text-white">Ya se hizo el sorteo</h2>
             <p className="mt-2 text-white/80">Tu papelito te espera dentro de la esfera.</p>
             <Link to={`/i/${id}/revelar`} className="btn mt-6 bg-white text-pine hover:bg-frost">Sacar mi papelito</Link>
           </section>

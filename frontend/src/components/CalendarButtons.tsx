@@ -23,7 +23,6 @@ export function CalendarButtons({ exchange }: { exchange: Exchange }) {
         </button>
         <a href={gcal} target="_blank" rel="noreferrer" className="btn-ghost">Abrir en Google Calendar</a>
       </div>
-      <p className="mt-2 text-sm text-ink-soft">Incluye un recordatorio un día antes.</p>
       <div className="mt-3"><ErrorNote>{error}</ErrorNote></div>
     </section>
   );
