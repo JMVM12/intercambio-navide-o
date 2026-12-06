@@ -30,9 +30,18 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new ApiError(res.status, body?.message ?? 'Algo salió mal, intenta de nuevo');
+    throw new ApiError(res.status, friendly(res.status, body?.message));
   }
   return res;
+}
+
+/** Traduce los mensajes del servidor al lenguaje de la app y dice qué hacer. */
+function friendly(status: number, message: string | undefined): string {
+  if (status === 401) return 'Tu sesión expiró. Vuelve a entrar para continuar.';
+  if (status >= 500 || !message || /json|ruta/i.test(message)) {
+    return 'Algo salió mal de nuestro lado. Intenta de nuevo en un momento.';
+  }
+  return message.replace(/\bel admin\b/gi, 'quien organiza').replace(/\badmin\b/gi, 'quien organiza');
 }
 
 /** Llama al backend con la sesión actual. Devuelve el JSON (o undefined en 204). */

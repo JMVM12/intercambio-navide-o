@@ -93,15 +93,15 @@ export function Login() {
             onChange={(e) => setPassword(e.target.value)} required
             hint={mode === 'signup' ? 'Mínimo 8 caracteres.' : undefined} />
           <ErrorNote>{error}</ErrorNote>
-          {notice && <p role="status" className="rounded-xl bg-pine-soft px-4 py-3 text-[15px] text-pine">{notice}</p>}
+          {notice && <p role="status" className="rounded-xl bg-pine-soft px-4 py-3 text-sm text-pine">{notice}</p>}
           <button className="btn-primary w-full" disabled={busy || !isConfigured}>
             {busy ? 'Un momento…' : mode === 'signin' ? 'Entrar' : 'Crear cuenta'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-[15px] text-ink-soft">
+        <p className="mt-5 text-center text-sm text-ink-soft">
           {mode === 'signin' ? '¿Primera vez aquí? ' : '¿Ya tienes cuenta? '}
-          <button type="button" className="btn-link" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); }}>
+          <button type="button" className="btn-text text-cranberry underline decoration-1" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); }}>
             {mode === 'signin' ? 'Crea tu cuenta' : 'Entra'}
           </button>
         </p>

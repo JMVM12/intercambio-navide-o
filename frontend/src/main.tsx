@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import './index.css';
 import { AuthProvider } from './auth/AuthProvider';
 import { RequireAuth } from './auth/RequireAuth';
@@ -16,6 +16,15 @@ import { EditExchange } from './pages/EditExchange';
 import { RevealPage } from './reveal/RevealPage';
 import { DemoPage } from './reveal/DemoPage';
 import { Privacy, Terms } from './pages/Legal';
+
+function NotFound() {
+  return (
+    <div className="pt-8">
+      <h1 className="text-4xl">Esta página no existe</h1>
+      <Link to="/" className="btn-pine mt-6">Ir a mis intercambios</Link>
+    </div>
+  );
+}
 
 const guard = (el: ReactElement) => <RequireAuth>{el}</RequireAuth>;
 
@@ -36,7 +45,7 @@ function App() {
         <Route path="/i/:id/gustos" element={guard(<WishlistPage />)} />
         <Route path="/i/:id/editar" element={guard(<EditExchange />)} />
         <Route path="/i/:id/revelar" element={guard(<RevealPage />)} />
-        <Route path="*" element={<p className="pt-10 text-ink-soft">Esta página no existe.</p>} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

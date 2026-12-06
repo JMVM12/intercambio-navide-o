@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
+import { palette } from '../palette.js';
 
 export type GlobePhase = 'idle' | 'mixing' | 'drawing';
 
@@ -11,7 +12,10 @@ interface Props {
   onDrawn: () => void;
 }
 
-const PAPER_COLORS = ['#9E1B32', '#16432F', '#FFFFFF', '#F6E3E6', '#B8892B', '#DDE9E1'];
+// Los demás papelitos en tonos del tema; el elegido es el único dorado.
+const PAPER_COLORS = [palette.cranberry.DEFAULT, palette.pine.DEFAULT, palette.cranberry.soft, palette.pine.soft, '#FFFFFF'];
+/** Cuánto tarda el papelito elegido en llegar al frente antes de desdoblarse (s). */
+export const DRAW_SECONDS = 0.85;
 const PAPER_COUNT = 42;
 const SNOW_COUNT = 160;
 const GLASS_RADIUS = 1.5;
@@ -29,6 +33,14 @@ interface Slip {
 function rand(min: number, max: number) {
   return min + Math.random() * (max - min);
 }
+
+// Una geometría y un material por color, compartidos por los 42 papelitos.
+const slipGeometry = new THREE.PlaneGeometry(0.3, 0.19);
+const materials = PAPER_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.85 }));
+const chosenMaterial = new THREE.MeshStandardMaterial({
+  color: '#E6C574', emissive: palette.foil.DEFAULT, emissiveIntensity: 0.55,
+  side: THREE.DoubleSide, roughness: 0.35, metalness: 0.35,
+});
 
 function Papers({ phase, onDrawn }: Props) {
   const group = useRef<THREE.Group>(null);
@@ -49,7 +61,9 @@ function Papers({ phase, onDrawn }: Props) {
     [],
   );
 
-  const target = useMemo(() => new THREE.Vector3(0, 2.15, 1.2), []);
+  // Hacia la cámara, al centro de la esfera: ahí mismo aparece el papelito desdoblado.
+  const target = useMemo(() => new THREE.Vector3(0, 0.05, 3.1), []);
+  const bigScale = useMemo(() => new THREE.Vector3(2.4, 2.4, 2.4), []);
 
   useFrame((state, dt) => {
     const g = group.current;
@@ -64,12 +78,13 @@ function Papers({ phase, onDrawn }: Props) {
       const isChosen = i === 0 && phase === 'drawing';
       if (isChosen) {
         drawT.current += dt;
-        mesh.position.lerp(target, Math.min(1, dt * 2.2));
-        mesh.rotation.x = THREE.MathUtils.lerp(mesh.rotation.x, 0, dt * 3);
-        mesh.rotation.y = THREE.MathUtils.lerp(mesh.rotation.y, 0, dt * 3);
-        mesh.rotation.z = THREE.MathUtils.lerp(mesh.rotation.z, 0, dt * 3);
-        mesh.scale.lerp(new THREE.Vector3(2.6, 2.6, 2.6), Math.min(1, dt * 2));
-        if (drawT.current > 1.7 && !fired.current) {
+        const ease = Math.min(1, dt * 5.5);
+        mesh.position.lerp(target, ease);
+        mesh.rotation.x = THREE.MathUtils.lerp(mesh.rotation.x, 0, ease);
+        mesh.rotation.y = THREE.MathUtils.lerp(mesh.rotation.y, 0, ease);
+        mesh.rotation.z = THREE.MathUtils.lerp(mesh.rotation.z, 0, ease);
+        mesh.scale.lerp(bigScale, ease);
+        if (drawT.current > DRAW_SECONDS && !fired.current) {
           fired.current = true;
           onDrawn();
         }
@@ -89,14 +104,7 @@ function Papers({ phase, onDrawn }: Props) {
   return (
     <group ref={group} position={[0, GLASS_Y, 0]}>
       {slips.map((_, i) => (
-        <mesh key={i}>
-          <planeGeometry args={[0.3, 0.19]} />
-          <meshStandardMaterial
-            color={i === 0 ? '#FFFFFF' : PAPER_COLORS[i % PAPER_COLORS.length]}
-            side={THREE.DoubleSide}
-            roughness={0.85}
-          />
-        </mesh>
+        <mesh key={i} geometry={slipGeometry} material={i === 0 ? chosenMaterial : materials[i % materials.length]} />
       ))}
     </group>
   );
@@ -145,12 +153,16 @@ function Snow({ phase }: { phase: GlobePhase }) {
 
 function Globe({ phase, onDrawn }: Props) {
   const root = useRef<THREE.Group>(null);
+  const mixStart = useRef<number | null>(null);
   useFrame((state) => {
     const g = root.current;
     if (!g) return;
     const t = state.clock.elapsedTime;
-    // Se mece un poco; al mezclar, se sacude.
-    const shake = phase === 'mixing' ? Math.sin(t * 22) * 0.06 : 0;
+    // Se mece un poco; al mezclar, una sacudida fuerte que se va calmando (como agitarla con la mano).
+    if (phase === 'mixing') mixStart.current ??= t;
+    else mixStart.current = null;
+    const since = mixStart.current === null ? 0 : t - mixStart.current;
+    const shake = phase === 'mixing' ? Math.sin(t * 24) * 0.08 * Math.exp(-since * 1.6) : 0;
     g.rotation.z = Math.sin(t * 0.6) * 0.03 + shake;
     g.rotation.y = Math.sin(t * 0.3) * 0.15;
   });
@@ -159,7 +171,7 @@ function Globe({ phase, onDrawn }: Props) {
     <group ref={root}>
       {/* Cristal */}
       <mesh position={[0, GLASS_Y, 0]}>
-        <sphereGeometry args={[GLASS_RADIUS, 96, 96]} />
+        <sphereGeometry args={[GLASS_RADIUS, 64, 64]} />
         <meshPhysicalMaterial
           transmission={1}
           thickness={0.2}
@@ -181,15 +193,15 @@ function Globe({ phase, onDrawn }: Props) {
       {/* Base */}
       <mesh position={[0, -1.32, 0]}>
         <cylinderGeometry args={[1.12, 1.38, 0.62, 64]} />
-        <meshStandardMaterial color="#16432F" roughness={0.45} metalness={0.1} />
+        <meshStandardMaterial color={palette.pine.DEFAULT} roughness={0.45} metalness={0.1} />
       </mesh>
       <mesh position={[0, -1.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[1.13, 0.05, 16, 96]} />
-        <meshStandardMaterial color="#B8892B" roughness={0.25} metalness={0.9} />
+        <meshStandardMaterial color={palette.foil.DEFAULT} roughness={0.25} metalness={0.9} />
       </mesh>
       <mesh position={[0, -1.62, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[1.38, 0.05, 16, 96]} />
-        <meshStandardMaterial color="#B8892B" roughness={0.25} metalness={0.9} />
+        <meshStandardMaterial color={palette.foil.DEFAULT} roughness={0.25} metalness={0.9} />
       </mesh>
     </group>
   );
@@ -198,14 +210,16 @@ function Globe({ phase, onDrawn }: Props) {
 export default function SnowGlobe(props: Props) {
   return (
     <Canvas
-      camera={{ position: [0, 0.4, 5.6], fov: 38 }}
-      dpr={[1, 2]}
+      camera={{ position: [0, 0, 6.3], fov: 38 }}
+      dpr={[1, 1.5]}
+      // Quieta no gasta batería: solo dibuja de corrido al mezclar y sacar el papelito.
+      frameloop={props.phase === 'idle' ? 'demand' : 'always'}
       gl={{ antialias: true, alpha: true }}
       aria-label="Esfera de cristal con papelitos"
       role="img"
     >
       {/* El cristal "ve" este fondo a través; debe ser igual al de la página para verse transparente. */}
-      <color attach="background" args={['#F3F6F2']} />
+      <color attach="background" args={[palette.frost]} />
       <ambientLight intensity={0.7} />
       <directionalLight position={[3, 5, 4]} intensity={1.6} />
       <pointLight position={[-3, 1, 2]} intensity={6} color="#F3D28B" />

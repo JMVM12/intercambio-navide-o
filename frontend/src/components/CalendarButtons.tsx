@@ -8,15 +8,15 @@ export function CalendarButtons({ exchange }: { exchange: Exchange }) {
   const gcal = googleCalendarUrl(exchange);
 
   if (!gcal) {
-    return <p className="text-ink-soft">Quien organiza aún no pone la fecha. Cuando la ponga, podrás agregarla a tu calendario.</p>;
+    return <p className="text-sm text-ink-soft">Quien organiza aún no pone la fecha. Cuando la ponga, podrás agregarla a tu calendario.</p>;
   }
 
   return (
-    <section>
-      <h2 className="text-2xl font-bold">Que no se te olvide</h2>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+    <section aria-labelledby="cal-title">
+      <h2 id="cal-title" className="text-2xl">Que no se te olvide</h2>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <button
-          className="btn-pine"
+          className="btn-ghost"
           onClick={() => downloadIcs(exchange).catch((e: Error) => setError(e.message))}
         >
           Agregar a mi calendario

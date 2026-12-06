@@ -1,7 +1,7 @@
 const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 
 export function priceRange(min: number | null, max: number): string {
-  return min != null ? `Entre ${money.format(min)} y ${money.format(max)}` : `Menos de ${money.format(max)}`;
+  return min != null ? `Entre ${money.format(min)} y ${money.format(max)}` : `Hasta ${money.format(max)}`;
 }
 
 export function eventDate(iso: string | null): string | null {
@@ -24,5 +24,12 @@ export function fromLocalInput(v: string): string | null {
 }
 
 export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
+  // La primera palabra que empieza con letra ("🎅 Tío Beto" → Tío).
+  return name.trim().split(/\s+/).find((w) => /^\p{L}/u.test(w)) || name.trim() || 'Sin nombre';
+}
+
+/** "Ana, Jo y Beto"; con muchos nombres corta: "Ana, Jo, … y 40 más". */
+export function nameList(names: string[], max = 8): string {
+  if (names.length <= max) return names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names.join('');
+  return `${names.slice(0, max).join(', ')} y ${names.length - max} más`;
 }

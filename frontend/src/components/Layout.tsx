@@ -1,16 +1,13 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
+import { GiftMark } from './GiftMark';
+import { DevDataToggle } from '../dev/DevDataToggle';
 
 function Wordmark() {
   return (
-    <Link to="/" className="flex items-center gap-2 font-display text-2xl font-bold text-pine">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden>
-        <rect x="5" y="12" width="22" height="16" rx="2" fill="#9E1B32" />
-        <rect x="3" y="8" width="26" height="6" rx="1.5" fill="#16432F" />
-        <rect x="14" y="8" width="4" height="20" fill="#B8892B" />
-        <path d="M16 8c-3-6-9-4-6 0M16 8c3-6 9-4 6 0" fill="none" stroke="#B8892B" strokeWidth="2" />
-      </svg>
+    <Link to="/" className="-ml-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-1 font-display text-2xl font-bold text-pine">
+      <GiftMark />
       Intercambio
     </Link>
   );
@@ -26,24 +23,22 @@ export function Layout() {
   }
 
   return (
-    <div className="min-h-dvh">
-      {/* Guirnalda: una franja de pino con puntitos dorados */}
-      <div aria-hidden className="h-1 bg-pine" />
-      <header className="mx-auto flex max-w-2xl items-center justify-between px-5 py-4">
+    <div className="flex min-h-dvh flex-col">
+      <div aria-hidden className="h-1 bg-pine" style={{ marginTop: 'env(safe-area-inset-top)' }} />
+      <header className="shell py-3">
         <Wordmark />
-        {session && (
-          <button onClick={signOut} className="text-[15px] font-semibold text-ink-soft hover:text-cranberry">
-            Cerrar sesión
-          </button>
-        )}
       </header>
-      <main className="mx-auto max-w-2xl px-5 pb-20 pt-2">
+      <main className="shell flex-1 pb-16 pt-2">
         <Outlet />
       </main>
-      <footer className="mx-auto flex max-w-2xl gap-5 px-5 pb-10 text-sm text-ink-soft">
-        <Link to="/privacidad" className="hover:text-cranberry">Aviso de privacidad</Link>
-        <Link to="/terminos" className="hover:text-cranberry">Condiciones de uso</Link>
+      <footer className="shell flex flex-wrap items-center gap-x-5 border-t border-line pt-2 text-sm" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+        <Link to="/privacidad" className="btn-text-quiet font-medium">Aviso de privacidad</Link>
+        <Link to="/terminos" className="btn-text-quiet font-medium">Condiciones de uso</Link>
+        {session && (
+          <button onClick={signOut} className="btn-text-quiet font-medium sm:ml-auto">Cerrar sesión</button>
+        )}
       </footer>
+      {import.meta.env.DEV && <DevDataToggle />}
     </div>
   );
 }

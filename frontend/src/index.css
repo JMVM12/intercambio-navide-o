@@ -2,58 +2,174 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Respaldo con la métrica de Montserrat: mientras carga la fuente el texto ocupa lo mismo y no brinca. */
+@font-face {
+  font-family: 'Montserrat Fallback';
+  src: local('Arial'), local('Helvetica');
+  size-adjust: 113.4%;
+  ascent-override: 85.4%;
+  descent-override: 22.1%;
+  line-gap-override: 0%;
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-gutter: stable;
   }
   body {
     @apply bg-frost font-sans text-ink antialiased;
     font-size: 16px;
     line-height: 1.6;
+    overscroll-behavior-y: none;
   }
   h1, h2, h3 {
     @apply font-display font-bold text-pine;
     line-height: 1.1;
-    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
+  h1 { letter-spacing: -0.015em; }
+  p { text-wrap: pretty; }
+  ::selection { background: #DDE9E1; color: #0F3122; }
+  input, textarea { caret-color: #9E1B32; }
   :focus-visible {
-    outline: 3px solid #B8892B;
-    outline-offset: 2px;
-    border-radius: 6px;
+    outline: 3px solid #16432F;
+    outline-offset: 3px;
+    border-radius: 8px;
   }
+  /* Los botones no se seleccionan con pulsación larga en el celular. */
+  button, .btn, .btn-text { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary { @apply btn bg-cranberry text-white hover:bg-cranberry-dark; }
-  .btn-pine { @apply btn bg-pine text-white hover:bg-pine-dark; }
-  .btn-ghost { @apply btn border border-line bg-snow text-ink hover:border-pine; }
-  .btn-link { @apply font-semibold text-cranberry underline decoration-1 underline-offset-4 hover:text-cranberry-dark; }
+  .btn:not(:disabled):active { transform: scale(0.97); }
+  .btn-primary { @apply btn bg-cranberry text-white; }
+  .btn-pine { @apply btn bg-pine text-white; }
+  .btn-ghost { @apply btn border border-edge bg-snow text-ink; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary:not(:disabled):hover { @apply bg-cranberry-dark; }
+    .btn-pine:not(:disabled):hover { @apply bg-pine-dark; }
+    .btn-ghost:not(:disabled):hover { @apply border-pine text-pine; }
+  }
 
-  .field-label { @apply mb-1.5 block text-sm font-medium text-ink; }
-  .field-hint { @apply mt-1 text-sm text-ink-soft; }
-  .input {
-    @apply block w-full rounded-xl border border-line bg-snow px-4 py-3 text-ink placeholder:text-ink-soft/60 focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/20;
+  /* Enlaces y botones de texto: siempre 44px de alto para el pulgar. */
+  .btn-text {
+    @apply inline-flex min-h-11 items-center gap-1 rounded-lg font-semibold text-pine underline decoration-transparent decoration-1 underline-offset-4 transition-[color,text-decoration-color] duration-150 ease-out;
   }
+  .btn-text-quiet { @apply btn-text text-ink-soft; }
+  .btn-text-danger { @apply btn-text text-cranberry; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-text:hover { text-decoration-color: currentColor; }
+    .btn-text-quiet:hover { @apply text-cranberry; }
+  }
+  .btn-link { @apply font-semibold text-cranberry underline decoration-1 underline-offset-4; }
+
+  .field-label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+  .field-hint { @apply mt-1.5 text-sm text-ink-soft; }
+  .input {
+    @apply block w-full rounded-xl border border-edge bg-snow px-4 py-3 text-base text-ink transition-[border-color,box-shadow] duration-150 ease-out placeholder:text-ink-soft focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine focus:ring-offset-1 focus:ring-offset-snow;
+  }
+  .input[aria-invalid='true'] { @apply border-cranberry; }
 
   /* Tarjeta sencilla: blanco sobre el fondo, borde fino, sin sombra. */
-  .gift-tag {
-    @apply relative rounded-2xl border border-line bg-snow;
+  .card { @apply relative rounded-2xl border border-line bg-snow; }
+  /* "Te toca a ti": el único uso del dorado fuera de la revelación. */
+  .card-turn { @apply relative rounded-2xl border border-foil bg-foil-soft; }
+
+  /* Etiqueta pequeña: un solo estilo en toda la app. */
+  .label { @apply text-sm font-semibold text-ink-soft; }
+
+  /* Contenedor con márgenes seguros (notch y barra de inicio del iPhone). */
+  .shell {
+    @apply mx-auto w-full max-w-2xl;
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
   }
 }
 
-/* Papel que se desdobla al revelar el nombre */
+/* El papelito: papel con doblez al centro. */
+.paper {
+  position: relative;
+  border-radius: 6px;
+  /* El doblez se nota solo como un cambio de luz entre la mitad de arriba y la de abajo. */
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCFBF7 49.5%, #F6F3EA 50.5%, #FBFAF6 100%);
+  box-shadow: 0 2px 4px rgba(28, 36, 32, 0.06), 0 24px 48px -20px rgba(28, 36, 32, 0.35);
+  outline: 1px solid #E7E1D2;
+  outline-offset: -1px;
+}
+.paper::after {
+  /* Filo dorado del papelito elegido. */
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(184, 137, 43, 0.55);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Revelación: el papelito se desdobla desde el doblez. */
 @keyframes unfold {
-  0% { transform: perspective(900px) rotateX(-88deg) scale(0.7); opacity: 0; }
-  60% { transform: perspective(900px) rotateX(10deg) scale(1.02); opacity: 1; }
-  100% { transform: perspective(900px) rotateX(0) scale(1); opacity: 1; }
+  from { transform: perspective(900px) rotateX(-70deg) scale(0.92); opacity: 0; }
+  to { transform: perspective(900px) rotateX(0) scale(1); opacity: 1; }
+}
+@keyframes rise-in {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes glint {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to { transform: translateX(220%) skewX(-18deg); }
 }
 .animate-unfold {
-  animation: unfold 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  transform-origin: top center;
+  animation: unfold 520ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  transform-origin: 50% 50%;
+}
+.animate-rise { animation: rise-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.glint {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.glint::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(184, 137, 43, 0.22), transparent);
+  animation: glint 700ms 380ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .animate-unfold { animation: none; }
+  .animate-unfold, .animate-rise { animation: fade-in 200ms ease-out both; transform: none; }
+  .glint::before { display: none; }
+}
+
+/* Hoja de confirmación: sube desde abajo (celular) o aparece (compu). */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes sheet-pop {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.sheet { overscroll-behavior: contain; }
+.sheet[open] { animation: sheet-up 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet[open]::backdrop { animation: fade-in 200ms ease-out; }
+@media (min-width: 640px) {
+  .sheet[open] { animation: sheet-pop 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open], .sheet[open]::backdrop { animation: fade-in 150ms ease-out; }
 }

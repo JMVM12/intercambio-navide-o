@@ -10,7 +10,7 @@ function Doc({ title, children }: { title: string; children: ReactNode }) {
       <BackLink to="/">Inicio</BackLink>
       <h1 className="text-4xl">{title}</h1>
       <p className="mt-2 text-sm text-ink-soft">Última actualización: {UPDATED}</p>
-      <div className="mt-8 space-y-6 text-[17px] leading-relaxed [&_h2]:mb-2 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-pine [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6">
+      <div className="mt-8 space-y-6 text-lg leading-relaxed [&_h2]:mb-2 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-pine [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6">
         {children}
       </div>
     </article>

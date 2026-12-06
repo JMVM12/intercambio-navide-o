@@ -1,69 +1,142 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { api } from '../lib/api';
-import { eventDate, firstName, priceRange } from '../lib/format';
+import { eventDate, firstName, nameList, priceRange } from '../lib/format';
+import { copyText, shareOrCopy } from '../lib/share';
 import { useExchange, type ExchangeData } from '../lib/useExchange';
-import { Avatar, BackLink, ErrorNote, Loading } from '../components/ui';
+import type { Participant } from '../lib/types';
+import { Avatar, BackLink, ConfirmSheet, ErrorNote, Loading } from '../components/ui';
 import { CalendarButtons } from '../components/CalendarButtons';
 import { DatePrompt } from '../components/DatePrompt';
 
-function InviteTag({ code }: { code: string }) {
-  const link = `${window.location.origin}/unirse/${code}`;
-  const [copied, setCopied] = useState('');
+const nameOf = (p: Participant) => p.profiles?.display_name?.trim() || 'Sin nombre';
 
-  async function copy(text: string, what: string) {
-    await navigator.clipboard.writeText(text);
-    setCopied(what);
-    setTimeout(() => setCopied(''), 2000);
-  }
+/** Nombres repetidos: "Ana", "Ana (2)". */
+function labelNames(participants: Participant[]): Map<string, string> {
+  const seen = new Map<string, number>();
+  const total = new Map<string, number>();
+  participants.forEach((p) => total.set(nameOf(p).toLowerCase(), (total.get(nameOf(p).toLowerCase()) ?? 0) + 1));
+  return new Map(participants.map((p) => {
+    const key = nameOf(p).toLowerCase();
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    return [p.user_id, (total.get(key) ?? 0) > 1 && n > 1 ? `${nameOf(p)} (${n})` : nameOf(p)];
+  }));
+}
+
+/** Mensaje breve que se queda visible 2.5 s (copiado, compartido, error). */
+function useFlash(): [string, (m: string) => void] {
+  const [msg, setMsg] = useState('');
+  const t = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(t.current), []);
+  return [msg, (m: string) => {
+    window.clearTimeout(t.current);
+    setMsg(m);
+    t.current = window.setTimeout(() => setMsg(''), 2500);
+  }];
+}
+
+/** La acción principal: al alcance del pulgar en el celular mientras no se ve su lugar. */
+function MainAction({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="sticky bottom-0 z-10 -mx-5 bg-gradient-to-t from-frost from-70% to-frost/0 px-5 pt-6 sm:static sm:mx-0 sm:bg-none sm:px-0 sm:pt-0"
+      style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function InviteCard({ data, primary }: { data: ExchangeData; primary: boolean }) {
+  const { exchange } = data;
+  const link = `${window.location.origin}/unirse/${exchange.code}`;
+  const [flash, setFlash] = useFlash();
+  const date = eventDate(exchange.event_at);
+  const text = `¡Únete a mi intercambio "${exchange.name}"! 🎁 Regalo de ${priceRange(exchange.min_price, exchange.max_price).toLowerCase()}${date ? `, ${date}` : ''}. Código: ${exchange.code}`;
+
   async function share() {
-    if (navigator.share) {
-      await navigator.share({ title: 'Únete a mi intercambio', text: `Únete al intercambio con el código ${code}`, url: link }).catch(() => {});
-    } else {
-      copy(link, 'link');
-    }
+    const r = await shareOrCopy(text, link);
+    if (r === 'copied') setFlash('Copiamos la invitación. Pégala en tu grupo.');
+    if (r === 'failed') setFlash('No se pudo copiar. Mantén presionado el código para copiarlo.');
+  }
+  async function copyCode() {
+    setFlash((await copyText(exchange.code)) ? 'Copiamos el código' : 'No se pudo copiar. Mantén presionado el código.');
   }
 
   return (
-    <section className="gift-tag p-6">
-      <h2 className="text-lg font-bold">Invita a tu grupo</h2>
-      <p className="mt-4 text-4xl font-bold tracking-[0.18em] text-cranberry" aria-label={`Código ${code.split('').join(' ')}`}>
-        {code}
+    <section className="card p-5 sm:p-6" aria-labelledby="invite-title">
+      <h2 id="invite-title" className="label font-sans">Código para invitar</h2>
+      <p className="mt-1 select-all font-sans text-4xl font-bold tracking-[0.18em] text-cranberry">
+        <span aria-hidden>{exchange.code}</span>
+        <span className="sr-only">{exchange.code.split('').join(' ')}</span>
       </p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <button onClick={share} className="btn-pine">Compartir link</button>
-        <button onClick={() => copy(code, 'código')} className="btn-ghost">Copiar código</button>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <button onClick={share} className={primary ? 'btn-primary' : 'btn-pine'}>Compartir invitación</button>
+        <button onClick={copyCode} className="btn-ghost">Copiar código</button>
       </div>
-      <p className="mt-2 h-5 text-sm text-pine" role="status">{copied && `Copiamos el ${copied}`}</p>
+      <p className="mt-2 min-h-6 text-sm font-semibold text-pine" role="status">{flash}</p>
     </section>
   );
 }
 
-function ParticipantList({ data, isAdmin, onRemove }: { data: ExchangeData; isAdmin: boolean; onRemove: (id: string, name: string) => void }) {
+function ParticipantList({ data, names, userId, isAdmin, onRemove }: {
+  data: ExchangeData; names: Map<string, string>; userId: string | null; isAdmin: boolean;
+  onRemove: (id: string, name: string) => void;
+}) {
   const { exchange, participants, revealed } = data;
   const drawn = exchange.status === 'drawn';
+  const [flash, setFlash] = useFlash();
+  const pending = participants.filter((p) => (drawn ? !revealed.has(p.user_id) : !p.has_wishlist) && p.user_id !== userId);
+
+  async function remind() {
+    const who = nameList(pending.map((p) => firstName(names.get(p.user_id) ?? '')));
+    const text = drawn
+      ? `Recordatorio de "${exchange.name}": ${who}, falta que saquen su papelito 🎁`
+      : `Recordatorio de "${exchange.name}": ${who}, falta que pongan sus gustos 🎁`;
+    const r = await shareOrCopy(text, `${window.location.origin}/i/${exchange.id}`);
+    if (r === 'copied') setFlash('Copiamos el recordatorio. Pégalo en tu grupo.');
+    if (r === 'failed') setFlash('No se pudo copiar el recordatorio.');
+  }
+
   return (
-    <section>
-      <h2 className="text-2xl font-bold">{participants.length} {participants.length === 1 ? 'persona' : 'personas'}</h2>
-      <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-snow">
+    <section aria-labelledby="people-title">
+      <div className="flex flex-wrap items-end justify-between gap-x-4">
+        <h2 id="people-title" className="text-2xl">
+          {participants.length} {participants.length === 1 ? 'persona' : 'personas'}
+        </h2>
+        {isAdmin && pending.length > 0 && (
+          <button onClick={remind} className="btn-text -mr-1 px-1">Recordarles</button>
+        )}
+      </div>
+      <p className="min-h-0 text-sm font-semibold text-pine empty:hidden" role="status">{flash}</p>
+      <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-snow">
         {participants.map((p) => {
-          const name = p.profiles?.display_name || 'Sin nombre';
-          const status = drawn
-            ? revealed.has(p.user_id) ? 'Ya vio quién le tocó' : 'Aún no abre su papelito'
-            : p.has_wishlist ? 'Ya puso sus gustos' : 'Falta que ponga sus gustos';
+          const name = names.get(p.user_id) ?? nameOf(p);
           const done = drawn ? revealed.has(p.user_id) : p.has_wishlist;
+          const status = drawn
+            ? done ? 'Ya vio quién le tocó' : 'Aún no abre su papelito'
+            : done ? 'Ya puso sus gustos' : 'Falta que ponga sus gustos';
+          const isMe = p.user_id === userId;
           return (
-            <li key={p.user_id} className="flex items-center gap-3 px-4 py-3">
+            <li key={p.user_id} className="flex items-start gap-3 px-4 py-3">
               <Avatar name={name} url={p.profiles?.avatar_url} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">
-                  {name}{p.user_id === exchange.admin_id && <span className="font-normal text-ink-soft"> (organiza)</span>}
+                <p className="font-semibold [overflow-wrap:anywhere]">
+                  {name}
+                  {(isMe || p.user_id === exchange.admin_id) && (
+                    <span className="font-normal text-ink-soft">
+                      {' '}({isMe && p.user_id === exchange.admin_id ? 'tú, organizas' : isMe ? 'tú' : 'organiza'})
+                    </span>
+                  )}
                 </p>
-                <p className={`text-sm ${done ? 'text-pine' : 'text-ink-soft'}`}>{done ? '✓ ' : ''}{status}</p>
+                <p className={`text-sm ${done ? 'text-pine' : 'text-ink-soft'}`}>
+                  {done && <span aria-hidden>✓ </span>}{status}
+                </p>
               </div>
-              {isAdmin && !drawn && p.user_id !== exchange.admin_id && (
-                <button onClick={() => onRemove(p.user_id, name)} className="text-sm font-semibold text-cranberry hover:underline">
+              {isAdmin && !drawn && !isMe && (
+                <button onClick={() => onRemove(p.user_id, name)} className="btn-text-danger shrink-0 px-2" aria-label={`Quitar a ${name}`}>
                   Quitar
                 </button>
               )}
@@ -75,6 +148,40 @@ function ParticipantList({ data, isAdmin, onRemove }: { data: ExchangeData; isAd
   );
 }
 
+/** Tu amigo secreto, tapado hasta que lo tocas (por si prestas el celular). */
+function MatchCard({ id, name, avatar }: { id: string; name: string; avatar: string | null }) {
+  const [shown, setShown] = useState(false);
+  const nameRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (shown) nameRef.current?.focus(); }, [shown]);
+
+  return (
+    <section className="card p-5 sm:p-6" aria-labelledby="match-title">
+      <h2 id="match-title" className="label font-sans">Le regalas a</h2>
+      {shown ? (
+        <div className="animate-rise">
+          <div className="mt-2 flex items-center gap-3">
+            <Avatar name={name} url={avatar} size={48} />
+            <p ref={nameRef} tabIndex={-1} className="min-w-0 font-display text-4xl font-bold text-cranberry outline-none [overflow-wrap:anywhere]">{name}</p>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link to={`/i/${id}/revelar`} className="btn-primary">Ver sus gustos</Link>
+            <button onClick={() => setShown(false)} className="btn-text-quiet">Ocultar</button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setShown(true)}
+          className="mt-3 flex min-h-16 w-full items-center justify-center rounded-xl border border-dashed border-edge bg-frost px-4 font-semibold text-pine transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] active:bg-pine-soft [@media(hover:hover)]:hover:bg-pine-soft"
+        >
+          Toca para ver a quién le regalas
+        </button>
+      )}
+    </section>
+  );
+}
+
+type Pending = { kind: 'draw' } | { kind: 'remove'; uid: string; name: string } | { kind: 'leave' } | null;
+
 export function ExchangeRoom() {
   const { id = '' } = useParams();
   const { userId } = useAuth();
@@ -82,75 +189,76 @@ export function ExchangeRoom() {
   const { data, error, reload } = useExchange(id);
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Pending>(null);
 
-  if (error) return <div><BackLink to="/">Mis intercambios</BackLink><ErrorNote>{error}</ErrorNote></div>;
+  if (error) return <div><BackLink to="/">Mis intercambios</BackLink><ErrorNote onRetry={reload}>{error}</ErrorNote></div>;
   if (!data) return <Loading />;
 
   const { exchange, participants, assignment } = data;
   const isAdmin = exchange.admin_id === userId;
   const drawn = exchange.status === 'drawn';
   const me = participants.find((p) => p.user_id === userId);
+  const names = labelNames(participants);
+  const missingGustos = participants.filter((p) => !p.has_wishlist);
+  const dupNames = [...new Set(participants.map(nameOf).filter((n, i, a) => a.findIndex((x) => x.toLowerCase() === n.toLowerCase()) !== i))];
+  const canDraw = isAdmin && !drawn && participants.length >= 3;
+  const needsGustos = !drawn && me && !me.has_wishlist;
 
   async function run(fn: () => Promise<unknown>) {
     setActionError('');
     setBusy(true);
     try {
       await fn();
+      setPending(null);
       await reload();
     } catch (err) {
+      setPending(null);
       setActionError((err as Error).message);
     } finally {
       setBusy(false);
     }
   }
 
-  function draw() {
-    if (!confirm(`¿Hacer el sorteo con ${participants.length} personas? Después ya no se podrá unir nadie.`)) return;
-    run(() => api(`/exchanges/${id}/draw`, { method: 'POST' }));
-  }
-  function remove(uid: string, name: string) {
-    if (!confirm(`¿Quitar a ${name} del intercambio?`)) return;
-    run(() => api(`/exchanges/${id}/participants/${uid}`, { method: 'DELETE' }));
-  }
-  function leave() {
-    if (!confirm('¿Salirte de este intercambio?')) return;
-    run(async () => {
-      await api(`/exchanges/${id}/participants/${userId}`, { method: 'DELETE' });
-      navigate('/');
-    });
+  function confirmPending() {
+    if (!pending) return;
+    if (pending.kind === 'draw') run(() => api(`/exchanges/${id}/draw`, { method: 'POST' }));
+    if (pending.kind === 'remove') run(() => api(`/exchanges/${id}/participants/${pending.uid}`, { method: 'DELETE' }));
+    if (pending.kind === 'leave') {
+      run(async () => {
+        await api(`/exchanges/${id}/participants/${userId}`, { method: 'DELETE' });
+        navigate('/');
+      });
+    }
   }
 
+  const date = eventDate(exchange.event_at);
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div>
         <BackLink to="/">Mis intercambios</BackLink>
-        <h1 className="text-4xl sm:text-5xl">{exchange.name}</h1>
-        <dl className="mt-4 space-y-1 text-[17px]">
+        <h1 className="break-words text-4xl [overflow-wrap:anywhere] sm:text-5xl">{exchange.name}</h1>
+        <dl className="mt-3 space-y-0.5">
           <div><dt className="sr-only">Presupuesto</dt><dd className="font-semibold text-cranberry">{priceRange(exchange.min_price, exchange.max_price)}</dd></div>
-          <div><dt className="sr-only">Fecha</dt><dd className="first-letter:uppercase">{eventDate(exchange.event_at) ?? 'Fecha por definir'}</dd></div>
-          {exchange.location && <div><dt className="sr-only">Lugar</dt><dd className="text-ink-soft">{exchange.location}</dd></div>}
+          <div><dt className="sr-only">Fecha</dt><dd className="first-letter:uppercase">{date ?? 'Fecha por definir'}</dd></div>
+          {exchange.location && <div><dt className="sr-only">Lugar</dt><dd className="text-ink-soft [overflow-wrap:anywhere]">{exchange.location}</dd></div>}
         </dl>
-        {isAdmin && <Link to={`/i/${id}/editar`} className="btn-link mt-4 inline-block text-[15px]">Editar datos</Link>}
+        {isAdmin && <Link to={`/i/${id}/editar`} className="btn-text -ml-1 mt-1 px-1">Editar datos</Link>}
       </div>
 
       <ErrorNote>{actionError}</ErrorNote>
 
-      {drawn && assignment && (
-        assignment.revealed_at ? (
-          <section className="gift-tag p-6">
-            <h2 className="text-lg font-bold">Le regalas a</h2>
-            <p className="mt-2 font-display text-4xl text-cranberry">{assignment.display_name}</p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link to={`/i/${id}/revelar`} className="btn-pine">Ver sus gustos</Link>
-            </div>
-          </section>
-        ) : (
-          <section className="rounded-3xl bg-pine px-6 py-8 text-white">
-            <h2 className="font-display text-3xl text-white">Ya se hizo el sorteo</h2>
-            <p className="mt-2 text-white/80">Tu papelito te espera dentro de la esfera.</p>
-            <Link to={`/i/${id}/revelar`} className="btn mt-6 bg-white text-pine hover:bg-frost">Sacar mi papelito</Link>
-          </section>
-        )
+      {/* Después del sorteo: tu papelito primero. */}
+      {drawn && assignment && !assignment.revealed_at && (
+        <section className="card-turn p-5 sm:p-6" aria-labelledby="turn-title">
+          <h2 id="turn-title" className="text-3xl">Tu papelito te espera</h2>
+          <div className="mt-5">
+            <Link to={`/i/${id}/revelar`} className="btn-primary w-full sm:w-auto">Sacar mi papelito</Link>
+          </div>
+        </section>
+      )}
+      {drawn && assignment?.revealed_at && (
+        <MatchCard id={id} name={assignment.display_name} avatar={assignment.avatar_url} />
       )}
 
       {drawn && (
@@ -159,42 +267,79 @@ export function ExchangeRoom() {
           : <CalendarButtons exchange={exchange} />
       )}
 
-      {!drawn && (
-        <>
-          <InviteTag code={exchange.code} />
-          {me && !me.has_wishlist && (
-            <section className="rounded-2xl border-2 border-dashed border-foil/60 px-5 py-5">
-              <p className="font-semibold">Todavía no pones tus gustos.</p>
-              <p className="text-ink-soft">Ayudan a que quien te toque sepa qué regalarte.</p>
-              <Link to={`/i/${id}/gustos`} className="btn-primary mt-4">Poner mis gustos</Link>
-            </section>
-          )}
-        </>
+      {/* Antes del sorteo */}
+      {needsGustos && (
+        <section className="card-turn p-5 sm:p-6" aria-labelledby="gustos-title">
+          <h2 id="gustos-title" className="text-2xl">Te faltan tus gustos</h2>
+          <Link to={`/i/${id}/gustos`} className="btn-primary mt-4 w-full sm:w-auto">Poner mis gustos</Link>
+        </section>
+      )}
+      {!drawn && <InviteCard data={data} primary={!needsGustos && !canDraw && isAdmin} />}
+
+      <ParticipantList
+        data={data} names={names} userId={userId} isAdmin={isAdmin}
+        onRemove={(uid, name) => setPending({ kind: 'remove', uid, name })}
+      />
+
+      {me?.has_wishlist && (
+        <Link to={`/i/${id}/gustos`} className="btn-ghost w-full">Editar mis gustos</Link>
       )}
 
-      <ParticipantList data={data} isAdmin={isAdmin} onRemove={remove} />
+      {isAdmin && !drawn && (
+        participants.length < 3
+          ? <p className="text-sm text-ink-soft">Para sortear se necesitan al menos 3 personas.</p>
+          : (
+            <MainAction>
+              <button onClick={() => setPending({ kind: 'draw' })} className="btn-primary w-full" disabled={busy}>
+                Hacer el sorteo
+              </button>
+            </MainAction>
+          )
+      )}
 
-      <div className="flex flex-col gap-3">
-        {me?.has_wishlist && <Link to={`/i/${id}/gustos`} className="btn-ghost">Editar mis gustos</Link>}
-        {isAdmin && !drawn && (
-          <>
-            <button onClick={draw} className="btn-primary" disabled={busy || participants.length < 3}>
-              {busy ? 'Sorteando…' : 'Hacer el sorteo'}
-            </button>
-            {participants.length < 3 && <p className="text-sm text-ink-soft">Se necesitan al menos 3 personas para sortear.</p>}
-            {participants.length >= 3 && participants.some((p) => !p.has_wishlist) && (
-              <p className="text-sm text-ink-soft">
-                {participants.filter((p) => !p.has_wishlist).map((p) => firstName(p.profiles?.display_name ?? '')).join(', ')} aún no ponen sus gustos. Puedes sortear igual.
-              </p>
-            )}
-          </>
+      {!isAdmin && !drawn && (
+        <button onClick={() => setPending({ kind: 'leave' })} className="btn-text-quiet -ml-1 px-1" disabled={busy}>
+          Salirme del intercambio
+        </button>
+      )}
+
+      <ConfirmSheet
+        open={pending?.kind === 'draw'}
+        title={`¿Sortear entre ${participants.length} personas?`}
+        confirmLabel={busy ? 'Sorteando…' : 'Hacer el sorteo'}
+        danger busy={busy}
+        onConfirm={confirmPending}
+        onClose={() => !busy && setPending(null)}
+      >
+        <p>No se puede deshacer y ya no se podrá unir nadie.</p>
+        {missingGustos.length > 0 && (
+          <p>{nameList(missingGustos.map((p) => firstName(names.get(p.user_id) ?? '')))} aún no {missingGustos.length === 1 ? 'pone sus' : 'ponen sus'} gustos; los pueden poner después.</p>
         )}
-        {!isAdmin && !drawn && (
-          <button onClick={leave} className="mt-4 self-start text-[15px] font-semibold text-ink-soft hover:text-cranberry" disabled={busy}>
-            Salirme del intercambio
-          </button>
-        )}
-      </div>
+        {dupNames.length > 0 && <p>Hay nombres repetidos ({nameList(dupNames)}). Avísenles quién es quién.</p>}
+        <p className="font-semibold text-pine">Ni tú vas a ver las parejas.</p>
+      </ConfirmSheet>
+      <ConfirmSheet
+        open={pending?.kind === 'remove'}
+        title={pending?.kind === 'remove' ? `¿Quitar a ${pending.name}?` : ''}
+        confirmLabel={busy ? 'Quitando…' : 'Quitar del intercambio'}
+        cancelLabel="Cancelar"
+        danger busy={busy}
+        onConfirm={confirmPending}
+        onClose={() => !busy && setPending(null)}
+      >
+        <p>Podrá volver a unirse con el código mientras no se haga el sorteo.</p>
+      </ConfirmSheet>
+      <ConfirmSheet
+        open={pending?.kind === 'leave'}
+        title="¿Salirte del intercambio?"
+        confirmLabel={busy ? 'Saliendo…' : 'Salirme'}
+        cancelLabel="Quedarme"
+        danger busy={busy}
+        onConfirm={confirmPending}
+        onClose={() => !busy && setPending(null)}
+      >
+        <p>Puedes volver a unirte con el código mientras no se haga el sorteo.</p>
+      </ConfirmSheet>
     </div>
   );
 }

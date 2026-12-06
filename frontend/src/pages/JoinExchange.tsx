@@ -34,7 +34,7 @@ export function JoinExchange() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (code.replace(/\s/g, '').length !== 6) return setError('El código tiene 6 letras y números.');
+    if (code.replace(/\s/g, '').length !== 6) return setError('El código tiene 6 letras y números. Revísalo en el mensaje que te mandaron.');
     join(code);
   }
 
@@ -46,8 +46,8 @@ export function JoinExchange() {
       <h1 className="mb-8 text-4xl">Unirme a un intercambio</h1>
       <form onSubmit={submit} className="space-y-5" noValidate>
         <Field label="Código" name="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
-          autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="ABC234"
-          className="input text-center text-2xl font-semibold tracking-[0.3em]" />
+          autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={8} placeholder="Ej. ABC234" hint="Te lo pasa quien organiza el intercambio." invalid={Boolean(error)}
+          className="input text-center text-2xl font-semibold tracking-[0.2em] placeholder:text-base placeholder:font-medium placeholder:tracking-normal" />
         <ErrorNote>{error}</ErrorNote>
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Entrando…' : 'Unirme'}</button>
       </form>
