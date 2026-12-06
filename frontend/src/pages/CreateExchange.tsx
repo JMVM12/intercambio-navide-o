@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import type { Exchange } from '../lib/types';
@@ -6,16 +7,18 @@ import { BackLink } from '../components/ui';
 
 export function CreateExchange() {
   const navigate = useNavigate();
+  const created = useRef('');
   return (
     <div>
       <BackLink to="/">Mis intercambios</BackLink>
-      <h1 className="mb-8 text-4xl">Nuevo intercambio</h1>
+      <h1 className="text-4xl">Nuevo intercambio</h1>
       <ExchangeForm
         submitLabel="Crear intercambio"
+        doneTitle="¡Intercambio creado!"
         onSubmit={async (v) => {
-          const ex = await api<Exchange>('/exchanges', { method: 'POST', body: JSON.stringify(v) });
-          navigate(`/i/${ex.id}/gustos?nuevo=1`);
+          created.current = (await api<Exchange>('/exchanges', { method: 'POST', body: JSON.stringify(v) })).id;
         }}
+        onDone={() => navigate(`/i/${created.current}/gustos?nuevo=1`)}
       />
     </div>
   );

@@ -13,7 +13,7 @@ type Step = { text: string; turn: boolean };
 function nextStep(ex: Row, hasWishlist: boolean, revealed: boolean | undefined): Step {
   if (ex.status === 'drawn') {
     return revealed === false
-      ? { text: 'Tu papelito te espera', turn: true }
+      ? { text: 'Descubre a quién le regalas', turn: true }
       : { text: 'Ya sabes a quién le regalas', turn: false };
   }
   if (!hasWishlist) return { text: 'Te faltan tus gustos', turn: true };
@@ -43,7 +43,7 @@ export function Dashboard() {
     if (ex.error) return setError('No pudimos cargar tus intercambios.');
     const list = ex.data as Row[];
     setMine(new Map(((parts.data ?? []) as { exchange_id: string; has_wishlist: boolean }[]).map((p) => [p.exchange_id, p.has_wishlist])));
-    // Para los ya sorteados: ¿ya abriste tu papelito? (sin saber a quién te tocó aquí)
+    // Para los ya sorteados: ¿ya viste a quién le regalas? (sin saber a quién te tocó aquí)
     const drawn = list.filter((r) => r.status === 'drawn');
     const states = await Promise.all(
       drawn.map((r) => supabase.rpc('my_assignment', { p_exchange: r.id }).then(({ data }) => {
@@ -75,7 +75,7 @@ export function Dashboard() {
           </div>
         )}
         {!empty && !error && (
-          <ul className="space-y-4" aria-busy={!rows}>
+          <ul className="stagger space-y-4" aria-busy={!rows}>
             {!rows && <CardSkeleton />}
             {rows?.map((ex) => {
               const step = nextStep(ex, mine.get(ex.id) ?? true, revealed.get(ex.id));
@@ -84,7 +84,7 @@ export function Dashboard() {
                 <li key={ex.id}>
                   <Link
                     to={`/i/${ex.id}`}
-                    className={`group block px-5 py-5 transition-[transform,box-shadow,border-color] duration-200 ease-out sm:px-6 ${step.turn ? 'card-turn' : 'card'} [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-lift active:scale-[0.99] motion-reduce:transform-none`}
+                    className={`card-press group block px-5 py-5 sm:px-6 ${step.turn ? 'card-turn' : 'card'}`}
                   >
                     <h2 className="break-words text-2xl [overflow-wrap:anywhere]">{ex.name}</h2>
                     <p className="mt-1 text-sm text-ink-soft">
@@ -94,7 +94,7 @@ export function Dashboard() {
                     {date && <p className="mt-0.5 text-sm text-ink-soft first-letter:uppercase">{date}</p>}
                     <p className={`mt-3 flex items-center justify-between gap-3 font-semibold ${step.turn ? 'text-foil-dark' : 'text-pine'}`}>
                       <span>{step.text}</span>
-                      <span aria-hidden className="text-xl leading-none transition-transform duration-200 ease-out [@media(hover:hover)]:group-hover:translate-x-0.5">›</span>
+                      <span aria-hidden className="text-xl leading-none">›</span>
                     </p>
                   </Link>
                 </li>

@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { GiftMark } from './GiftMark';
@@ -17,6 +17,7 @@ export function Layout() {
   const { session } = useAuth();
   const navigate = useNavigate();
 
+  const location = useLocation();
   async function signOut() {
     await supabase.auth.signOut();
     navigate('/entrar');
@@ -29,7 +30,8 @@ export function Layout() {
         <Wordmark />
       </header>
       <main className="shell flex-1 pb-16 pt-2">
-        <Outlet />
+        {/* Cada pantalla entra con un pequeño deslizamiento. */}
+        <div key={location.pathname} className="animate-page"><Outlet /></div>
       </main>
       <footer className="shell flex flex-wrap items-center gap-x-5 border-t border-line pt-2 text-sm" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
         <Link to="/privacidad" className="btn-text-quiet font-medium">Aviso de privacidad</Link>

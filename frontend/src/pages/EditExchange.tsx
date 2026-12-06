@@ -15,14 +15,15 @@ export function EditExchange() {
   return (
     <div>
       <BackLink to={`/i/${id}`}>Volver al intercambio</BackLink>
-      <h1 className="mb-8 text-4xl">Editar intercambio</h1>
+      <h1 className="text-4xl">Editar intercambio</h1>
       <ExchangeForm
         initial={data.exchange}
         submitLabel="Guardar cambios"
+        doneTitle="¡Cambios guardados!"
         onSubmit={async (v) => {
           await api(`/exchanges/${id}`, { method: 'PATCH', body: JSON.stringify(v) });
-          navigate(`/i/${id}`);
         }}
+        onDone={() => navigate(`/i/${id}`)}
       />
     </div>
   );

@@ -5,7 +5,7 @@ import { RevealExperience } from './RevealExperience';
 export function DemoPage() {
   return (
     <div>
-      <p className="mb-6 rounded-xl bg-pine-soft px-4 py-3 text-sm text-pine">
+      <p className="mb-6 rounded-2xl bg-pine-soft px-4 py-3 text-sm text-pine">
         Esto es una demostración con datos de ejemplo. <Link to="/entrar" className="font-semibold underline">Crea tu intercambio</Link>
       </p>
       <RevealExperience

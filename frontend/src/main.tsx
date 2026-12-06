@@ -32,8 +32,9 @@ function App() {
   useEffect(wakeBackend, []);
   return (
     <Routes>
+      {/* Entrar va a pantalla completa, con el regalo a un lado. */}
+      <Route path="/entrar" element={<Login />} />
       <Route element={<Layout />}>
-        <Route path="/entrar" element={<Login />} />
         <Route path="/demo" element={<DemoPage />} />
         <Route path="/privacidad" element={<Privacy />} />
         <Route path="/terminos" element={<Terms />} />

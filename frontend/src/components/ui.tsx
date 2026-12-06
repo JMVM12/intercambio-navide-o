@@ -16,7 +16,7 @@ export function Loading({ label = 'Cargando…' }: { label?: string }) {
 export function ErrorNote({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
   if (!children) return null;
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-cranberry/30 bg-cranberry-soft px-4 py-3 text-cranberry-dark">
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 rounded-2xl border-2 border-cranberry/30 bg-cranberry-soft px-4 py-3 text-cranberry-dark">
       <p className="min-w-0 flex-1 py-1">{children}</p>
       {onRetry && <button type="button" onClick={onRetry} className="btn-text text-cranberry-dark">Reintentar</button>}
     </div>

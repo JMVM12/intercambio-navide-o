@@ -93,7 +93,7 @@ function ParticipantList({ data, names, userId, isAdmin, onRemove }: {
   async function remind() {
     const who = nameList(pending.map((p) => firstName(names.get(p.user_id) ?? '')));
     const text = drawn
-      ? `Recordatorio de "${exchange.name}": ${who}, falta que saquen su papelito 🎁`
+      ? `Recordatorio de "${exchange.name}": ${who}, falta que vean a quién le regalan 🎁`
       : `Recordatorio de "${exchange.name}": ${who}, falta que pongan sus gustos 🎁`;
     const r = await shareOrCopy(text, `${window.location.origin}/i/${exchange.id}`);
     if (r === 'copied') setFlash('Copiamos el recordatorio. Pégalo en tu grupo.');
@@ -111,12 +111,12 @@ function ParticipantList({ data, names, userId, isAdmin, onRemove }: {
         )}
       </div>
       <p className="min-h-0 text-sm font-semibold text-pine empty:hidden" role="status">{flash}</p>
-      <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-snow">
+      <ul className="card mt-3 divide-y-2 divide-line overflow-hidden">
         {participants.map((p) => {
           const name = names.get(p.user_id) ?? nameOf(p);
           const done = drawn ? revealed.has(p.user_id) : p.has_wishlist;
           const status = drawn
-            ? done ? 'Ya vio quién le tocó' : 'Aún no abre su papelito'
+            ? done ? 'Ya vio quién le tocó' : 'Aún no ve a quién le regala'
             : done ? 'Ya puso sus gustos' : 'Falta que ponga sus gustos';
           const isMe = p.user_id === userId;
           return (
@@ -171,9 +171,9 @@ function MatchCard({ id, name, avatar }: { id: string; name: string; avatar: str
       ) : (
         <button
           onClick={() => setShown(true)}
-          className="mt-3 flex min-h-16 w-full items-center justify-center rounded-xl border border-dashed border-edge bg-frost px-4 font-semibold text-pine transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] active:bg-pine-soft [@media(hover:hover)]:hover:bg-pine-soft"
+          className="mt-3 flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-edge bg-frost px-4 font-bold text-pine transition-transform duration-100 ease-out active:translate-y-1 [@media(hover:hover)]:hover:bg-pine-soft"
         >
-          Toca para ver a quién le regalas
+          <span aria-hidden className="text-xl">🎁</span> Toca para ver a quién le regalas
         </button>
       )}
     </section>
@@ -248,12 +248,12 @@ export function ExchangeRoom() {
 
       <ErrorNote>{actionError}</ErrorNote>
 
-      {/* Después del sorteo: tu papelito primero. */}
+      {/* Después del sorteo: tu amigo secreto primero. */}
       {drawn && assignment && !assignment.revealed_at && (
         <section className="card-turn p-5 sm:p-6" aria-labelledby="turn-title">
-          <h2 id="turn-title" className="text-3xl">Tu papelito te espera</h2>
+          <h2 id="turn-title" className="text-3xl">Tu amigo secreto te espera</h2>
           <div className="mt-5">
-            <Link to={`/i/${id}/revelar`} className="btn-primary w-full sm:w-auto">Sacar mi papelito</Link>
+            <Link to={`/i/${id}/revelar`} className="btn-primary w-full sm:w-auto">Descubrir quién es</Link>
           </div>
         </section>
       )}

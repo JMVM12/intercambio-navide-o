@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { isConfigured, supabase } from '../lib/supabase';
 import { ErrorNote, Field } from '../components/ui';
+import { GiftOpening } from '../components/GiftOpening';
 
 function safeReturn(v: string | null): string {
   return v && v.startsWith('/') && !v.startsWith('//') ? v : '/';
@@ -31,7 +32,8 @@ export function Login() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (session) return <Navigate to={back} replace />;
+  // En desarrollo, ?vista=1 deja ver esta pantalla aunque ya hayas entrado.
+  if (session && !(import.meta.env.DEV && params.get('vista'))) return <Navigate to={back} replace />;
 
   const redirectTo = `${window.location.origin}${back}`;
 
@@ -64,10 +66,20 @@ export function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-md pt-8 sm:pt-16">
-      <h1 className="text-center text-5xl sm:text-6xl">Saca tu papelito</h1>
+    <div className="min-h-dvh bg-frost lg:grid lg:grid-cols-2">
+      {/* El regalo: arriba en el celular, la mitad izquierda en la compu. */}
+      <section
+        className="relative flex flex-col items-center justify-center overflow-hidden bg-pine px-6 pb-10 text-center lg:sticky lg:top-0 lg:h-dvh lg:pb-16"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 5rem)' }}
+      >
+        <Snow />
+        <GiftOpening className="relative w-44 sm:w-56 lg:w-80" />
+        <h1 className="animate-pop relative mt-8 text-5xl text-white [animation-delay:1.5s] lg:text-7xl">Intercambio Navideño</h1>
+      </section>
 
-      <section className="mt-10">
+      <main className="shell flex max-w-md flex-col py-10 lg:justify-center lg:py-16">
+        <h2 className="text-4xl">{mode === 'signin' ? '¡Qué gusto verte!' : 'Crea tu cuenta'}</h2>
+        <div className="mt-8">
         {!isConfigured && (
           <div className="mb-6"><ErrorNote>
             Falta conectar la app con Supabase. Copia <code>frontend/.env.example</code> a <code>.env</code> y llena tus llaves.
@@ -93,7 +105,7 @@ export function Login() {
             onChange={(e) => setPassword(e.target.value)} required
             hint={mode === 'signup' ? 'Mínimo 8 caracteres.' : undefined} />
           <ErrorNote>{error}</ErrorNote>
-          {notice && <p role="status" className="rounded-xl bg-pine-soft px-4 py-3 text-sm text-pine">{notice}</p>}
+          {notice && <p role="status" className="rounded-2xl bg-pine-soft px-4 py-3 text-sm text-pine">{notice}</p>}
           <button className="btn-primary w-full" disabled={busy || !isConfigured}>
             {busy ? 'Un momento…' : mode === 'signin' ? 'Entrar' : 'Crear cuenta'}
           </button>
@@ -101,11 +113,26 @@ export function Login() {
 
         <p className="mt-5 text-center text-sm text-ink-soft">
           {mode === 'signin' ? '¿Primera vez aquí? ' : '¿Ya tienes cuenta? '}
-          <button type="button" className="btn-text text-cranberry underline decoration-1" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); }}>
+          <button type="button" className="btn-text text-cranberry" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); }}>
             {mode === 'signin' ? 'Crea tu cuenta' : 'Entra'}
           </button>
         </p>
-      </section>
+        </div>
+        <footer className="mt-10 flex flex-wrap gap-x-5 text-sm" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <Link to="/privacidad" className="btn-text-quiet font-medium">Aviso de privacidad</Link>
+          <Link to="/terminos" className="btn-text-quiet font-medium">Condiciones de uso</Link>
+        </footer>
+      </main>
     </div>
+  );
+}
+
+/** Copos quietos de fondo, para que el verde no se vea plano. */
+function Snow() {
+  const dots = [[8, 14, 3], [22, 70, 2], [35, 30, 2.5], [52, 82, 2], [66, 18, 3], [80, 60, 2], [90, 26, 2.5], [14, 88, 2], [74, 90, 3], [46, 8, 2]];
+  return (
+    <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
+      {dots.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r / 6} fill="#FFFFFF" opacity="0.18" />)}
+    </svg>
   );
 }

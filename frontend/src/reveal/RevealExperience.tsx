@@ -48,7 +48,7 @@ const SIZE_LABELS: [keyof Wishlist, string][] = [
 function WishlistDetails({ wishlist, error, onRetry }: { wishlist: Wishlist | null; error?: boolean; onRetry?: () => void }) {
   if (error) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-cranberry/30 bg-cranberry-soft px-4 py-3 text-cranberry-dark">
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 rounded-2xl border-2 border-cranberry/30 bg-cranberry-soft px-4 py-3 text-cranberry-dark">
         <p className="py-1">No pudimos cargar sus gustos.</p>
         {onRetry && <button onClick={onRetry} className="btn-text text-cranberry-dark">Reintentar</button>}
       </div>
@@ -125,7 +125,7 @@ export function RevealExperience({
 
   function start() {
     if (!use3D) return reveal();
-    setAnnounce('Mezclando los papelitos');
+    setAnnounce('Mezclando los nombres');
     setPhase('mixing');
     timer.current = window.setTimeout(() => setPhase('drawing'), MIX_MS);
   }
@@ -148,13 +148,13 @@ export function RevealExperience({
           </div>
           {phase === 'idle' ? (
             <>
-              <h1 className="mt-2 text-4xl sm:text-5xl">Tu papelito está aquí dentro</h1>
-              <button onClick={start} className="btn-primary mt-6 w-full max-w-sm text-lg">Sacar mi papelito</button>
+              <h1 className="mt-2 text-4xl sm:text-5xl">Tu amigo secreto está aquí dentro</h1>
+              <button onClick={start} className="btn-primary mt-6 w-full max-w-sm text-lg">Descubrir quién es</button>
             </>
           ) : (
             <>
               <p className="mt-2 font-display text-2xl font-bold text-pine" aria-hidden>
-                {phase === 'mixing' ? 'Mezclando…' : 'Sacando tu papelito…'}
+                {phase === 'mixing' ? 'Mezclando…' : '¡Ya casi!'}
               </p>
               <button onClick={reveal} className="btn-text-quiet mt-2 px-3">Saltar</button>
             </>
